@@ -1,0 +1,15 @@
+.DS_Store
+__pycache__/
+.venv/
+.cache/
+*.log
+.ruff_cache/
+*.pyc
+.env*
+node_modules/
+out/
+.localwork/
+.work/
+models/
+**/*secret*.json
+**/*token*.json

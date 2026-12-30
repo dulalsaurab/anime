@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-30",
+  "sample": true,
+  "cutoff": "2026-12-30T06:00:00+05:45",
+  "stories": [
+    {
+      "art": "cricket",
+      "category": "खेलकुद",
+      "title": "विशाल क्षेत्रीले पहिलो\nखेलमै लिए ६ विकेट",
+      "detail": "जय ट्रफीमा मधेशका स्पिनर क्षेत्रीले त्रिभुवन आर्मीका भीम सार्कीलाई ५१ रनमा बोल्ड गरे।",
+      "script": "जय ट्रफी क्रिकेटमा मधेशका विशाल क्षेत्रीले पहिलो खेलमै छ विकेट लिए। उनले त्रिभुवन आर्मीका भीम सार्कीलाई एकाउन्न रनमा बोल्ड गरे। आर्मीको पहिलो पारी दुई सय एकचालीस रनमा सकियो।",
+      "claims": [
+        {
+          "fact": "Jay Trophy debut for Madhesh. Vishal Kshetri took six wickets in Army’s first innings on Monday.",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "fact": "Kshetri bowled Bhim Sharki for 51.",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "fact": "Tribhuvan Army were all out for 241 in the first innings.",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ],
+      "note": "Both reports support six wickets. They disagree on the age. Omit age and any later match result. The Post displays an update at 07:45 on Dec 29, with no exact initial publication time. This is a manually checked archive sample.",
+      "sources": [
+        {
+          "name": "The Kathmandu Post",
+          "url": "https://kathmandupost.com/cricket/2026/12/29/a-dream-debut-for-teenager-vishal-kshetri-in-jay-trophy",
+          "day": "2026-12-29"
+        },
+        {
+          "name": "cricnepal",
+          "url": "https://www.cricnepal.com/day-1-vishal-kshetri-takes-6-fer-on-jay-trophy-debut",
+          "day": "2026-12-28"
+        }
+      ]
+    }
+  ]
+}

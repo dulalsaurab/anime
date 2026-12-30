@@ -1,3 +1,4 @@
+require('./fonts.cjs');
 const {createCanvas,loadImage,GlobalFonts}=require('@napi-rs/canvas');
 const fs=require('fs'),path=require('path');
 const out=process.argv[2],e=JSON.parse(fs.readFileSync(path.join(out,'edition.json'),'utf8'));
@@ -32,16 +33,22 @@ async function card(story,index){
  box(91,111,99,5,mint);box(105,123,71,4,mint);
  txt(e.sample?'बिहानको खबर':'बिहानका पाँच',221,111,61,paper,700);
  txt(label,1500,106,38,mist,400,'right');box(1543,61,2,47,'#57717a');txt(e.sample?'बिहानी संस्करण':'बिहान ६ बजे',1836,107,37,gold,700,'right');
- let art=path.join(__dirname,'assets',story.art+'.png');
+ // A falling-market chart would imply a directional claim. Use the city illustration.
+ const slots={parliament:[0,0],river:[1,0],farm:[0,1],market:[1,2],nepal:[1,2]};
+ let art=path.join(__dirname,'assets',story.art==='cricket'?'cricket.png':'topics.png');
  if(fs.existsSync(art)){
-  let img=await loadImage(art);g.drawImage(img,1151,202,685,685);
+  let img=await loadImage(art);
+  if(slots[story.art]) {
+    const [col,row]=slots[story.art];
+    g.drawImage(img,512*col+6,512*row+6,500,500,1151,202,685,685);
+  } else g.drawImage(img,1151,202,685,685);
   box(1603,828,233,59,'#08232fdc');txt('साङ्केतिक चित्र',1719,869,28,paper,400,'center');
  }else{
   box(1151,202,685,685,'#103844');dot(1494,536,250,'#164752');dot(1494,536,219,'#1c5760');
   txt('०'+'१२३४५'[index],1494,633,258,gold,700,'center');box(1242,770,504,5,mint);
  }
- const [head,h]=fit(story.title,100,68,992,2);
- const [detail,d]=fit(story.detail,48,34,945,3);
+ const [head,h]=fit(story.title,100,53,992,2);
+ const [detail,d]=fit(story.detail,48,29,945,3);
  let top=548-(head.length*h*1.27+detail.length*d*1.52+109)/2;
  box(86,top+1,62,7,gold);
  txt(story.category,173,top+20,42,mint,700);

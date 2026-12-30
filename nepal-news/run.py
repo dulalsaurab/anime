@@ -23,8 +23,7 @@ def preflight():
         [
             "node",
             "-e",
-            """const {GlobalFonts:f}=require('@napi-rs/canvas');
-    if(!['Noto Sans Devanagari','Kohinoor Devanagari','Devanagari Sangam MN','Nirmala UI'].some(x=>f.has(x)))throw Error('Install Noto Sans Devanagari');""",
+            "require('./fonts.cjs')",
         ],
         cwd=ROOT,
         check=True,

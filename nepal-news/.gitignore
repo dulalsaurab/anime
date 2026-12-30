@@ -13,3 +13,10 @@ out/
 models/
 **/*secret*.json
 **/*token*.json
+starter.json
+*oauth*.json
+client*.json
+credentials*.json
+data/
+.playwright/
+tmp*/

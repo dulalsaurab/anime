@@ -1,90 +1,99 @@
-# बिहानको खबर
+# Bihani operator guide
 
-A local Nepali morning bulletin. One story for voice auditions. Five independently checked candidates are required for the daily draft. No YouTube client, public posting or active scheduler is included.
+## What you need
 
-## Listen first
-
-Open [the short recording](example/01.wav). The example uses Piper Chitwan in Nepali at a slightly slower reading pace. It is an archive sample for listening, dated 30 December 2026. The two reports [The Kathmandu Post](https://kathmandupost.com/cricket/2026/12/29/a-dream-debut-for-teenager-vishal-kshetri-in-jay-trophy) and [cricnepal](https://www.cricnepal.com/day-1-vishal-kshetri-takes-6-fer-on-jay-trophy-debut) agree on the six wickets, Sharki’s 51 and Army’s 241. They disagree on Kshetri’s age, which is omitted. One report only displays a date and an update time, so this archive sample uses manual checks. A live story needs unambiguous publication times.
-
-## Mac quick start
-
-Use Python 3.11 or newer, Node 20 or newer, and FFmpeg with ffprobe and libx264. On macOS install missing tools using Homebrew. Install [Noto Sans Devanagari](https://fonts.google.com/noto/specimen/Noto+Sans+Devanagari) in Font Book for consistent shaping. Kohinoor Devanagari is also supported.
-
-From this directory run
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-npm ci
-python run.py check
-python -m unittest -v
-python run.py demo
-```
-
-The demo uses the bundled recording. It runs offline once installed. Open the printed review.html path. Click any sentence to replay it. Check the headline, the score and each source link. The same directory contains the video, audio, PNG, SRT, a file manifest and measured loudness.
-
-## Audition one voice at a time
-
-The `sample` command uses the same short script for every provider. It generates one story and never runs live news discovery. Keep keys in the environment, outside the repository. There is no .env loader. External providers receive the Nepali script. Their usage may incur charges.
-
-### ElevenLabs
-
-Pick a voice you have permission to use, preferably one with a native Nepali accent. Copy its ID from your voice library. In Mac Terminal with zsh, use hidden input for the key.
-
-```sh
-export NEWS_VOICE=elevenlabs
-export ELEVENLABS_MODEL=eleven_v3
-read "ELEVENLABS_VOICE_ID?Voice ID: "
-export ELEVENLABS_VOICE_ID
-read -s "ELEVENLABS_API_KEY?ElevenLabs API key: "
-echo
-export ELEVENLABS_API_KEY
-python run.py sample
-```
-
-The default uses [v3 speech with character timestamps](https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps) and language code `ne`. Optional `ELEVENLABS_MODEL=eleven_v4` selects the [dialogue endpoint](https://elevenlabs.io/docs/api-reference/text-to-dialogue/convert-with-timestamps) with one speaker if your account supports it. Verify [model availability](https://elevenlabs.io/docs/overview/models/) for your plan. Live provider access is untested here. The tests use a mocked response. Never enter an API key into a Git commit or message.
-
-### Piper on the CPU
-
-```sh
-export NEWS_VOICE=piper
-python -m pip install -r requirements-piper.txt
-python run.py download-voice
-python run.py sample
-```
-
-This downloads the [Chitwan medium model](https://huggingface.co/rhasspy/piper-voices/tree/main/ne/ne_NP/chitwan/medium) and config, verifies their SHA-256 digests, then runs locally. The model card lists a CC0 dataset. The model and engine are separate downloads. The demo recording was made with Piper 1.9.3. Synthesis can vary slightly across runs.
-
-### Azure Speech
-
-Set NEWS_VOICE=azure, AZURE_SPEECH_REGION and AZURE_SPEECH_KEY in your shell. Choose AZURE_VOICE from [Microsoft's Nepali voices](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support?tabs=tts), either ne-NP-HemkalaNeural or ne-NP-SagarNeural. Use `python run.py sample`. This integration has not been tried against a live account. Its captions use estimated sentence timings.
-
-## Decide on the reader
-
-[NepTTS-Bench, Table I](https://arxiv.org/pdf/2611.03718) reports means of 3.55 for TingTing Asmita, 3.50 for Piper, 3.47 for ElevenLabs v3 and 3.47 for TingTing Subina. Their uncertainty intervals overlap. The study covers sentence reading. It does not establish a winner for news or identify our exact Chitwan configuration as the tested voice. The [TingTing catalog](https://www.tingting.io/experience-center) spells the name Ashmita. Its [developer documentation](https://www.tingting.io/for-developers) centers on calls and campaigns. Confirm an audio export API and broadcast rights before integrating it. Confirm relevant provider terms before any commercial use.
-
-Have a native listener replay the sentences without seeing the provider name. Score pronunciation, pace, accent and listening comfort separately from 1 to 5. Reject any changed fact. Listen particularly to जय ट्रफी, क्षेत्री, भीम सार्की, एकाउन्न and दुई सय एकचालीस. Test place names, dates and rupee amounts before production. Review estimated captions by ear.
-
-After the chosen `sample` has been played and checked, keep the same environment settings and run `python run.py approve-voice`. This records the local voice configuration and file hashes only. A change of provider, model or voice requires another audition. It never authorizes publication.
-
-## Daily draft
-
-Set OPENAI_API_KEY through your shell or secret manager. The model defaults to gpt-5.4 and can be changed using OPENAI_MODEL to a compatible [Responses API web search model](https://developers.openai.com/api/docs/guides/tools-web-search). This online stage has been tested with simulated responses only.
-
-| Command | Result |
+| Task | Set up once |
 | --- | --- |
-| `python run.py prepare` | Research and fact checks for today's Nepal edition after 06:00, without speech |
-| `python run.py render` | Render today's unchanged checked copy with the approved voice |
-| `python run.py daily` | Prepare and render a private draft, resuming completed work |
-| `python morning.py` | Optional foreground process. Starts daily at 06:00 Asia/Kathmandu, 00:15 UTC. Ctrl-C stops it |
+| Play the archived example | No accounts. Open [demo.mp4](assets/demo.mp4). |
+| Get five researched scripts | [OpenAI API key](https://platform.openai.com/api-keys) with API billing and a model that supports Responses web search. The default is gpt-5.4. |
+| Generate Nepali audio | [ElevenLabs API key](https://elevenlabs.io/app/developers/api-keys) with credits and Text to Speech access for Eleven v3. Get the voice ID from My Voices → … → Copy voice ID. |
+| Use ElevenLabs web recordings | Export one MP3 per script. The manual option does not send a speech request. |
+| Upload a reviewed draft privately | Your [channel ID](https://www.youtube.com/account_advanced), a Google OAuth Desktop app JSON file, and one Google sign-in for that channel. |
+| Run at 06:00 in Nepal | Enable the morning switch and keep Bihani running on an awake Mac. An optional background job is described below. |
 
-Use an awake machine and a persistent NEWS_OUT directory (default out). The scheduler accepts a start through 06:29 Nepal time. The time is the start of research. An edition takes additional time to finish. No background job is installed.
+No separate image API, stock footage or Google account is needed for local generation. Search, model tokens and speech may incur charges. Start with a small provider spending limit and test the reader once.
 
-1. Research up to eight distinct candidates. Rank public impact, urgency, breadth and evidence across Nepali and English sources, including provincial coverage. Save the candidate data and retrieval links.
-2. Require at least two publisher groups and reporting origins per claim. Deduplicate known sister outlets and wire aliases. Each claim needs a report in the past 24 hours. Supporting evidence must be no more than 72 hours old. Reject post-cutoff and ambiguous publication times.
-3. Search afresh for each qualifying candidate. Require source links for every claim in both passes. Hold the edition below five. The second search uses the same model. Neither a URL nor agreement between reports proves correctness. A human editor must check dates, place names, numbers, primary records and relevant opposing accounts. Never publish unresolved or misleading allegations.
-4. Inspect leads.json, audit files and desk.json inside the dated directory. Do not hand-edit checked.json. If a material correction is needed, archive the dated directory outside out and repeat the checks. Review low coverage and misleading syndication manually.
-5. Cards are typeset before speech. Cricket has a symbolic illustration. Other topics use a numbered graphic unless a matching licensed PNG is available. Speech is cached by text and voice. Incomplete external speech calls leave a pending file. Inspect provider usage before removing that marker to retry. The default MAX_TTS_CHARS is 2600 uncached characters per run. Actual charges depend on provider usage.
-6. Measure sentence boundaries, normalize speech toward −16 LUFS, append a short pause and encode at 1080p with selectable captions. Validate the full decode, duration, audio level and hashes. Open review.html to inspect the local draft. There is no upload command.
+## Installation
 
-The output lock is for one machine. Keep the job on a single worker. The caches have no automatic expiry. Archive or delete old local drafts according to your retention needs. Live operations still require monitoring, source access, a corrections policy, editorial ownership and native listening tests.
+Unzip the whole project. If you want the optional background job, put the folder in your home directory before the first run. Avoid installing into a cloud-sync directory. For the default Downloads location, run
+
+```sh
+/bin/zsh -f "$HOME/Downloads/Bihani/Start.command"
+```
+
+If Finder added a suffix, type `/bin/zsh -f ` in Terminal, drag Start.command into Terminal and press Return. You can also run it from any cloned copy. The launcher checks for Python 3.11+ with venv, Node.js 20+ with npm, and FFmpeg with ffprobe and libx264. It offers to install missing tools with Homebrew. If Homebrew is missing, follow [brew.sh](https://brew.sh/) or install the tools separately. Python dependencies go into nepal-news/.venv and the renderer goes into nepal-news/node_modules. The first launch needs internet access.
+
+The dashboard listens only on 127.0.0.1. Keep its Terminal window open. If the browser does not open, visit [the local dashboard](http://127.0.0.1:8745/). Use only on a trusted, single-user machine. Do not expose its port to the internet. Closing the browser tab leaves the app running. Ctrl-C in Terminal stops it.
+
+## Credentials
+
+Use Settings on the local page. On macOS, the application uses the login Keychain, service io.bihani.news, for API keys, Google client data and tokens. Accept the expected macOS Keychain prompt for your local Python environment. Non-secret preferences are stored in ~/.bihani/settings.json. Blank key fields keep saved values. Changing the Google client or channel invalidates the saved token. Forget credentials clears the local app credentials and turns off the timer. It does not revoke the provider’s grants, remove environmental settings or delete prior videos. Revoke any exposed key at the provider.
+
+On Linux, pasted keys only persist in the running process. The optional variables OPENAI_API_KEY, ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID, YOUTUBE_CHANNEL_ID, OPENAI_MODEL, BIHANI_HOME and BIHANI_PORT support local development. Existing local settings and Keychain entries take precedence. No .env file is read. Never put credentials in source code, shell history or Git. Store the original Google JSON independently in a private location outside the project.
+
+## Generate and review
+
+1. In **Voice test**, replay the supplied archive sample and try **Test ElevenLabs voice** with one script. The default uses [Eleven v3 with timestamps](https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps) in Nepali. The v4 option uses the [dialogue endpoint](https://elevenlabs.io/docs/api-reference/text-to-dialogue/convert-with-timestamps) with a single speaker. Check access and usage terms with your provider. To compare an MP3 you already have, choose **Use downloaded MP3 files** in this tab.
+2. In **Current edition**, choose **Generate bulletin** to research and render. Alternatively choose **Prepare scripts only** to review before spending speech credits. After preparation, **Build with ElevenLabs** uses that exact checked copy.
+3. For manual speech, copy each script into the [ElevenLabs editor](https://elevenlabs.io/app/speech-synthesis/text-to-speech). Export a single MP3 per story. Open **Use downloaded MP3 files**, match the numbered recordings and choose **Build with recordings**. Each file must be under 12 MB and last 2–80 seconds. Check the narration yourself. This mode estimates sentence boundaries and does not transcribe or verify your recordings.
+4. Use **Play story** and **Sources & checks**. Open original reporting for every number and quote. Verify Nepali and Gregorian dates, local names, units, attribution and whether an action was proposed or completed. Check regional representation, missing viewpoints, unresolved allegations and changed circumstances. The accent and delivery still require a native listener. Re-run research or hold the video if details are wrong.
+5. Download the MP4, SRT or source notes. The video includes selectable Nepali captions and a static illustrated card per story. The local directory includes a standalone review page, original timing, WAVs, source links, a metadata file for full editions and a SHA-256 manifest.
+
+### Research and failure handling
+
+The edition date is determined by the latest 06:00 cutoff in Asia/Kathmandu. Before that time a manual run uses the preceding edition. Search is constrained to the Nepali and English outlets and official sites in desk.py. [Web search documentation](https://developers.openai.com/api/docs/guides/tools-web-search) describes the domain filter and source trace. Search may miss pages or reporting. The first pass seeks up to eight candidates. A second search can add up to six if needed. Ranking favors urgency, public impact, reach, regional diversity and evidence.
+
+Each claim needs two publisher groups and distinct declared reporting origins. The validator rejects duplicate URLs, known sister outlets counted as independent, repeated wire aliases, unknown origins and timezone-free or post-cutoff timestamps. Each claim needs a source within 24 hours and none older than 72 hours. A separate web search reviews every eligible candidate against its sources. Links must appear in both retrieval traces. The reader writes numbers and units as Nepali words. All five stories must pass before narration.
+
+This is automated screening. The second pass uses the same model, and evidence, timestamps and source independence can be misidentified. A URL in the trace cannot prove a statement true. Editorial review remains essential. Consult the candidate rejection reasons when fewer than five qualify. **Research again** starts a paid fresh search. The previous complete edition remains available if the new search falls short. If no qualifying bulletin exists, the player shows the labeled archive example. Samples cannot be uploaded.
+
+Up to 16 Responses requests can run in a full attempt, each potentially using several web searches. Successful responses and narration are cached locally. Unchanged scripts, model and voice reuse existing audio. MAX_TTS_CHARS defaults to 2600 uncached characters per run. Set provider-side billing limits separately. Banners are laid out before speech. The renderer targets −16 LUFS, verifies audio/video duration, checks for clipping and decodes the assembled MP4.
+
+## YouTube setup
+
+1. Sign in to [Google Cloud](https://console.cloud.google.com/), create or select a project and [enable YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com).
+2. Configure Google Auth Platform branding and audience. For an external app in testing, add the channel owner's Google account as a test user. Allow the youtube.upload and youtube.readonly scopes.
+3. Create a [Desktop app OAuth client](https://console.cloud.google.com/auth/clients). Download its JSON. Do not use a service account, API key or web app client.
+4. In **Settings → YouTube connection**, add the UC channel ID and select the JSON file. Save settings. Click **Connect YouTube**. Sign in to Google in the opened browser, select the intended channel and grant access. The app checks the authenticated channel against the configured ID. Reconnect if the token expires or access changes.
+5. After reviewing the current bulletin, choose **Review private upload**. Check the title, description, source links, video and channel. Tick the confirmation box and choose **Upload privately**. A resumable upload explicitly sets private visibility, disables subscriber notifications and flags AI content. Google processes the video separately. Check playback, rights, audience and disclosure in YouTube Studio. Add the reviewed SRT separately if needed. Only the channel owner can decide on public release in Studio.
+
+The app accepts one upload attempt per channel and edition after verification. Receipts live in ~/.bihani/receipts. A lost connection can leave an uncertain result. Inspect Studio for the exact date first. If absent and Google confirms the request failed, archive that specific receipt before trying again. Never delete all receipts. [OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app) · [YouTube uploads](https://developers.google.com/youtube/data/reference/rest/v3/videos/insert) · [Video status](https://developers.google.com/youtube/data/reference/rest/v3/videos).
+
+## Daily operation
+
+The timer is off initially. With both keys and a tested voice saved, enable the morning switch. The job starts around 06:00 Nepal time, equivalent to 00:15 UTC. This is a start time. A late wake-up through 06:29 is supported. Sleeping through the whole window skips that edition. One scheduled attempt per date is recorded, even if the run is held. The dashboard permits a manual retry. No scheduled operation invokes YouTube.
+
+To start a draft when Terminal is closed, move the project to a stable folder under your home directory before setup, run the launcher there once and save settings. In Terminal from the nepal-news subfolder run
+
+```sh
+.venv/bin/python clock.py install
+```
+
+The optional macOS LaunchAgent checks the clock every three minutes when you are signed in. It shares the dashboard's daily lock. Keep the computer awake, signed in, online and able to access Keychain. Disable the switch to pause. To remove the LaunchAgent run `.venv/bin/python clock.py uninstall` before moving the project.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| HTTP 402 from ElevenLabs | Check [available credits](https://elevenlabs.io/app/subscription) and the key’s credit limit. [Free API accounts cannot use Voice Library voices](https://elevenlabs.io/pricing/api). Try the MP3 workflow if the web editor works. |
+| HTTP 401 or 403 | Check the provider shown, key, endpoint permission, model and voice access. No need to share the key. |
+| Research held | Inspect the rejected stories and dated research folder. Research again starts a new attempt. |
+| Speech request interrupted | Check the provider request log before removing the specific pending marker named in the error. Retry only if you accept any additional charge. |
+| Wrong channel | Choose Reconnect YouTube and select the intended channel, including the correct Brand Account. |
+| Port already in use | Stop the previous Terminal process or set BIHANI_PORT to an unused port before launching. |
+| A video is missing | Open ~/.bihani/editions in Finder using Go → Go to Folder. Each date holds versions. Samples are separate. |
+
+## Developer notes
+
+After installation, run from nepal-news
+
+```sh
+.venv/bin/python -m unittest -v
+BIHANI_INTEGRATION=1 .venv/bin/python -m unittest -v
+.venv/bin/python pipeline.py demo
+.venv/bin/python pipeline.py generate
+```
+
+The first two commands run offline tests. Integration mode encodes five temporary fixture clips, checks retries and simulates the private YouTube upload. The third command rebuilds the offline example. The last command uses your saved credentials and can incur charges. Other pipeline.py tasks include prepare, render, audition, fresh and connect. Use studio.py for the web app. The earlier run.py and morning.py utilities are retained for compatibility, with their own out directory. Do not run both scheduling systems.
+
+This is a single-computer application. Assets include original symbolic illustrations and the bundled [Noto font license](assets/Noto-COPYRIGHT.txt). The [archive example](example/edition.json) uses the Piper Chitwan voice. The reports agree on the innings figures and differ on the player's age, so the age is omitted. The example is manually dated and does not stand in for a live verification run.

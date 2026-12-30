@@ -11,8 +11,10 @@ import urllib.request
 import wave
 from functools import lru_cache
 from pathlib import Path
+from urllib.error import HTTPError
 
 from desk import ROOT, check, post, read, save
+from local_settings import secret
 
 MODELS = ROOT / "models"
 MODEL = "ne_NP-chitwan-medium.onnx"
@@ -85,7 +87,10 @@ def require_credentials(p):
         "piper": [],
     }
     for k in required[p["provider"]]:
-        check(os.getenv(k, "").strip(), "Missing environment variable " + k)
+        check(
+            (secret(k) if k == "ELEVENLABS_API_KEY" else os.getenv(k, "")).strip(),
+            "Missing environment variable " + k,
+        )
     if p["provider"] == "azure":
         check(
             re.fullmatch("[a-z0-9]+", os.environ["AZURE_SPEECH_REGION"]), "Bad region"
@@ -203,7 +208,7 @@ def eleven(p, lines, output):
         post(
             endpoint,
             {
-                "xi-api-key": os.environ["ELEVENLABS_API_KEY"],
+                "xi-api-key": secret("ELEVENLABS_API_KEY"),
                 "Content-Type": "application/json",
             },
             json.dumps(body, ensure_ascii=False).encode(),
@@ -315,6 +320,10 @@ def speech(p, script, cache):
         save(meta, m)
         lock.unlink()
         return file, m
+    except HTTPError as err:
+        if 400 <= err.code < 500:
+            lock.unlink(missing_ok=True)
+        raise
     except BaseException:
         if p["provider"] == "piper":
             lock.unlink(missing_ok=True)

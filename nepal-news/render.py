@@ -116,7 +116,51 @@ def check_output(file, expected):
     }
 
 
-def build(e, p, root, fixture=False):
+def imported_audio(file, story, target):
+    # Input is a local MP3 exported by the reader. Restrict input protocols and duration.
+    run(
+        "-protocol_whitelist",
+        "file,pipe",
+        "-f",
+        "mp3",
+        "-i",
+        file,
+        "-vn",
+        "-t",
+        81,
+        "-ac",
+        1,
+        "-ar",
+        48000,
+        "-c:a",
+        "pcm_s16le",
+        target,
+    )
+    total = duration(target)
+    check(2 < total <= 80, "Each recording must be between 2 and 80 seconds.")
+    lines = sentences(story["script"])
+    words = sum(len(q.split()) for q in lines)
+    check(
+        35 <= words * 60 / total <= 300,
+        "The recording length does not match this script.",
+    )
+    cursor = 0
+    cues = []
+    for q in lines:
+        end = cursor + total * len(q.split()) / words
+        cues.append([cursor, end, q])
+        cursor = end
+    return target, {"cues": cues, "timing": "estimate — review imported audio"}
+
+
+def build(e, p, root, fixture=False, imports=None, progress=lambda msg: None):
+    check((imports is not None) == (p["provider"] == "import"), "Wrong audio mode")
+    if imports is not None:
+        check(
+            p["files"] == [sha(f) for f in imports]
+            and len(imports) == len(e["stories"]),
+            "One MP3 per story required",
+        )
     validate(e)
     check(
         not fixture or (e["sample"] and p["provider"] == "piper"),
@@ -135,6 +179,7 @@ def build(e, p, root, fixture=False):
     with tempfile.TemporaryDirectory(prefix=".render-", dir=parent) as temp:
         path = Path(temp)
         save(path / "edition.json", e)
+        progress("Typesetting Nepali banners")
         subprocess.run(["node", str(ROOT / "card.cjs"), str(path)], check=True)
         track = []
         t = 0
@@ -144,12 +189,16 @@ def build(e, p, root, fixture=False):
         for i, s in enumerate(e["stories"], 1):
             stem = f"{i:02}"
             fn = path / (stem + ".wav")
-            src, m = (
-                sample_audio(s, p)
-                if fixture
-                else speech(p, s["script"], root / ".audio")
-            )
+            progress(f"Preparing narration and video · {i} of {len(e['stories'])}")
+            if imports is not None:
+                src, m = imported_audio(imports[i - 1], s, path / "import.wav")
+            elif fixture:
+                src, m = sample_audio(s, p)
+            else:
+                src, m = speech(p, s["script"], root / ".audio")
             level(src, fn)
+            if imports is not None:
+                src.unlink()
             secs = duration(fn)
             length = math.ceil((secs + 0.44) * 25) / 25
             clip = path / (stem + ".mp4")
@@ -247,6 +296,7 @@ def build(e, p, root, fixture=False):
         ]:
             (path / f).unlink()
         save(path / "timeline.json", track)
+        progress("Checking playback, timing and sound levels")
         report = check_output(file, t)
         report.update(
             narrator=p["provider"],
@@ -257,6 +307,10 @@ def build(e, p, root, fixture=False):
         )
         save(path / "qa.json", report)
         review_page(e, track, report, path)
+        if not e["sample"]:
+            from youtube import metadata
+
+            save(path / "youtube.json", metadata(e, track))
         save(path / "manifest.json", {f.name: sha(f) for f in path.iterdir()})
         os.rename(path, out)
     return out

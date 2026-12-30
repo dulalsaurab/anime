@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bihani · Nepal news desk</title>
+  <meta name="csrf" content="{{ token }}">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+<header><nav>
+  <a class="word" href="/"><svg viewBox="0 0 64 48" width="50" aria-hidden="true"><path d="M5 31a27 27 0 0 1 54 0" fill="#ffbf58"/><path d="M0 33 19 14l6 8L36 6l28 27" fill="#7de1ce"/><path stroke="#7de1ce" stroke-width="3" d="M7 39h50M16 46h32"/></svg>Bihani</a>
+  <div class="navright"><span id="clock">Kathmandu</span><button class="ghost" id="open-settings">Settings</button></div>
+</nav></header>
+<main>
+<div class="intro"><div><p class="kicker">NEPAL &nbsp; / &nbsp; MORNING DESK</p><h1>Morning bulletin</h1></div>
+<div class="date"><strong id="cutoff"></strong><span id="schedule-label"></span></div></div>
+<div id="status" class="notice" role="status" hidden></div>
+<div class="layout">
+<section>
+<div class="tabs"><button data-tab="today" class="active">Current edition</button><button data-tab="sample">Voice test</button></div>
+<div class="screen"><video id="preview" controls preload="metadata" playsinline poster="/media/starter/poster.jpg"></video></div>
+<div class="below"><span id="caption"></span><a id="download" download>Download MP4 ↓</a></div>
+<div id="links"></div>
+<div class="row"><h2 id="news-heading">Stories</h2><span id="count"></span></div>
+<div id="stories"></div>
+<div id="issues"></div>
+</section>
+<aside>
+<section class="panel"><div class="row"><h2 id="panel-title">Create an edition</h2><span class="dot">LOCAL</span></div>
+<p id="summary"></p>
+<div id="connections"></div>
+<div id="actions"></div>
+<div id="manual"></div>
+</section>
+<section class="panel" id="yt"><div class="row"><h2>YouTube</h2><span class="tag">PRIVATE</span></div>
+<p id="yt-note"></p><div id="yt-actions"></div>
+</section>
+<p class="quiet">Videos stay on this computer until you choose to upload. Research and narration use the services you configure.</p>
+</aside>
+</div>
+</main>
+<dialog id="setup"><form id="settings-form">
+<div class="row"><h2>Studio settings</h2><button type="button" class="close" aria-label="Close settings">×</button></div>
+<p id="storage"></p>
+<label>OpenAI API key · news research <a href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer">Get key</a><input type="password" name="OPENAI_API_KEY" autocomplete="new-password"></label>
+<label>ElevenLabs API key · narration <a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" rel="noreferrer">Get key</a><input type="password" name="ELEVENLABS_API_KEY" autocomplete="new-password"></label>
+<div class="fields"><label>Voice ID<input name="voice" autocomplete="off" placeholder="From My Voices"></label><label>Model<select name="model"><option value="eleven_v3">Eleven v3</option><option value="eleven_v4">Eleven v4</option></select></label></div>
+<p>Use Text to Speech access for v3. A voice that works on the website may need a paid API plan. Test one story before generating five.</p>
+<label class="inline"><input type="checkbox" name="schedule" value="yes">Generate locally at 6 a.m. Nepal time</label>
+<p>Leave Bihani running and your Mac awake. This uses paid API credits. The schedule never uploads.</p>
+<details id="google"><summary>YouTube connection · optional</summary>
+<p>Enable <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noreferrer">YouTube Data API v3</a>. Create an <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noreferrer">OAuth Desktop app</a> and select its downloaded JSON. Save, then choose Connect YouTube.</p>
+<label>Channel ID <a href="https://www.youtube.com/account_advanced" target="_blank" rel="noreferrer">Find ID</a><input name="channel" placeholder="UC…" autocomplete="off"></label>
+<label>Google Desktop app JSON<input name="desktop" type="file" accept=".json,application/json"></label><p id="clientstatus"></p>
+</details>
+<p class="err" id="settings-error"></p>
+<div class="row"><button type="button" class="link" id="clear">Forget credentials</button><button class="primary" type="submit">Save settings</button></div>
+</form></dialog>
+<dialog id="confirm"><form id="send-form"><div class="row"><h2>Send a private copy</h2><button type="button" class="close" aria-label="Close upload">×</button></div>
+<p id="destination"></p><pre id="metadata"></pre><label class="inline"><input required type="checkbox" name="confirmed" value="PRIVATE">I checked all five reports, sources, narration and the channel. Upload this video privately.</label><button class="primary full" type="submit">Upload privately</button></form></dialog>
+</body></html>

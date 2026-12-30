@@ -39,6 +39,9 @@ class Studio(unittest.TestCase):
                 "ELEVENLABS_MODEL": "eleven_v3",
             },
         )
+        offline = patch("local_settings.MAC", False)
+        offline.start()
+        self.addCleanup(offline.stop)
         settings.start()
         self.addCleanup(settings.stop)
         self.p = profile("elevenlabs")

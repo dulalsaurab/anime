@@ -1,0 +1,13 @@
+.DS_Store
+.env*
+.bihani/
+.venv/
+**/node_modules/
+**/__pycache__/
+client_secret*.json
+*credentials*.json
+*oauth*.json
+*token*.json
+*.pem
+*.p12
+*.key

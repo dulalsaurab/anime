@@ -46,9 +46,10 @@
 <label>OpenAI API key · news research <a href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer">Get key</a><input type="password" name="OPENAI_API_KEY" autocomplete="new-password"></label>
 <label>ElevenLabs API key · narration <a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" rel="noreferrer">Get key</a><input type="password" name="ELEVENLABS_API_KEY" autocomplete="new-password"></label>
 <div class="fields"><label>Voice ID<input name="voice" autocomplete="off" placeholder="From My Voices"></label><label>Model<select name="model"><option value="eleven_v3">Eleven v3</option><option value="eleven_v4">Eleven v4</option></select></label></div>
-<p>Use Text to Speech access for v3. A voice that works on the website may need a paid API plan. Test one story before generating five.</p>
-<label class="inline"><input type="checkbox" name="schedule" value="yes">Generate locally at 6 a.m. Nepal time</label>
-<p>Leave Bihani running and your Mac awake. This uses paid API credits. The schedule never uploads.</p>
+<p>Use Text to Speech access for v3. A voice that works on the website may need a paid API plan. Test one story before generating ten.</p>
+<label class="inline"><input type="checkbox" name="schedule" value="yes">Make a bulletin every day at 6 a.m. Nepal time</label>
+<label class="inline"><input type="checkbox" name="autoupload" value="yes">Send the daily bulletin to YouTube as a private video</label>
+<p>Leave Bihani running and your Mac awake. This uses paid API credits. Uploads need a connected channel and stay private until you publish them in YouTube Studio.</p>
 <details id="google"><summary>YouTube connection · optional</summary>
 <p>Enable <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noreferrer">YouTube Data API v3</a>. Create an <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noreferrer">OAuth Desktop app</a> and select its downloaded JSON. Save, then choose Connect YouTube.</p>
 <label>Channel ID <a href="https://www.youtube.com/account_advanced" target="_blank" rel="noreferrer">Find ID</a><input name="channel" placeholder="UC…" autocomplete="off"></label>
@@ -58,5 +59,5 @@
 <div class="row"><button type="button" class="link" id="clear">Forget credentials</button><button class="primary" type="submit">Save settings</button></div>
 </form></dialog>
 <dialog id="confirm"><form id="send-form"><div class="row"><h2>Send a private copy</h2><button type="button" class="close" aria-label="Close upload">×</button></div>
-<p id="destination"></p><pre id="metadata"></pre><label class="inline"><input required type="checkbox" name="confirmed" value="PRIVATE">I checked all five reports, sources, narration and the channel. Upload this video privately.</label><button class="primary full" type="submit">Upload privately</button></form></dialog>
+<p id="destination"></p><pre id="metadata"></pre><label class="inline"><input required type="checkbox" name="confirmed" value="PRIVATE">I checked every report, sources, narration and the channel. Upload this video privately.</label><button class="primary full" type="submit">Upload privately</button></form></dialog>
 </body></html>

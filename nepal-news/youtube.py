@@ -1,4 +1,4 @@
-"""Optional YouTube handoff. The scheduler never calls this module's upload path."""
+"""Optional YouTube handoff. Every upload is private. Publishing stays a human decision."""
 
 import json
 import re
@@ -18,7 +18,7 @@ DESCRIPTION_BYTES = 5000
 
 def describe_edition(e, track, links):
     rows = [
-        "बिहानका पाँच मुख्य खबर | " + e["date"],
+        "बिहानका मुख्य खबर | " + e["date"],
         "एआई वाचन र साङ्केतिक चित्रसहितको समाचार। स्रोत र समय तल दिइएका छन्।",
         "",
     ]
@@ -28,6 +28,7 @@ def describe_edition(e, track, links):
         rows.extend(
             x["name"] + (" — " + link if link else "")
             for x, link in zip(s["sources"], urls)
+            if link is not None
         )
         rows.append("")
     return "\n".join(rows)
@@ -36,15 +37,19 @@ def describe_edition(e, track, links):
 def metadata(e, track):
     validate(e)
     check(
-        e["sample"] is False and len(track) == 5,
+        e["sample"] is False and len(track) == len(e["stories"]),
         "Only full editions have upload metadata.",
     )
     links = [[x["url"] for x in s["sources"]] for s in e["stories"]]
     description = describe_edition(e, track, links)
-    # Over the limit, drop the longest links first. Every source name stays listed.
+    # Over the limit, drop the longest links first and keep the source names.
     while len(description.encode()) > DESCRIPTION_BYTES and any(map(any, links)):
         row = max(links, key=lambda urls: max(map(len, urls)))
         row[row.index(max(row, key=len))] = ""
+        description = describe_edition(e, track, links)
+    if len(description.encode()) > DESCRIPTION_BYTES:
+        # Unusually long names. Two sources per story always fit.
+        links = [["", ""] + [None] * (len(urls) - 2) for urls in links]
         description = describe_edition(e, track, links)
     check(
         len(description.encode()) <= DESCRIPTION_BYTES
@@ -53,7 +58,7 @@ def metadata(e, track):
     )
     return {
         "snippet": {
-            "title": "नेपालका पाँच मुख्य खबर | " + e["date"],
+            "title": "बिहानका मुख्य खबर | " + e["date"],
             "description": description,
             "categoryId": "25",
             "defaultLanguage": "ne",
@@ -142,6 +147,7 @@ def receipt(day, channel):
 def upload(folder, day, expected_digest, expected_channel, progress):
     from googleapiclient.errors import HttpError
     from googleapiclient.http import MediaFileUpload
+    from httplib2 import HttpLib2Error
 
     from pipeline import edition_day
     from render import verify
@@ -198,13 +204,12 @@ def upload(folder, day, expected_digest, expected_channel, progress):
             status, result = request.next_chunk(num_retries=3)
             if status:
                 progress(f"Uploading privately · {round(status.progress() * 100)}%")
-    except HttpError as ex:
-        if ex.resp.status in (400, 401, 403, 404, 413) and not getattr(
-            request, "resumable_uri", None
-        ):
+    except (HttpError, HttpLib2Error, OSError):
+        if not getattr(request, "resumable_uri", None):
+            # No upload session was opened, so no video can exist. Safe to retry.
             record.unlink(missing_ok=True)
             raise ValueError(
-                "Google rejected the upload. Check the channel, API access and quota."
+                "Google did not start the upload. Check the connection, channel, API access and quota."
             ) from None
         raise ValueError(
             "Unconfirmed upload. Check YouTube Studio before retrying."

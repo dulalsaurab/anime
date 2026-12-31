@@ -51,6 +51,7 @@ class Test(unittest.TestCase):
             reviewed(ROOT / "example", self.e["date"])
 
     def live(self):
+        self.s["section"] = "sports"
         for i, z in enumerate(self.s["sources"]):
             z.update(
                 published_at="2026-12-29T14:00:00+05:45",

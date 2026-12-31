@@ -7,13 +7,14 @@ import json
 import os
 import re
 import subprocess
+import time
 import urllib.request
 import wave
 from functools import lru_cache
 from pathlib import Path
 from urllib.error import HTTPError
 
-from desk import ROOT, check, post, read, save
+from desk import NETWORK, REJECTED, ROOT, check, patient, post, read, save
 from local_settings import secret
 
 MODELS = ROOT / "models"
@@ -22,6 +23,7 @@ HASHES = {
     MODEL: "093c497b0cbe9385bb3af2f2cf3fbc400fe1e07803b2ab43e369c49991ba7e82",
     MODEL + ".json": "809d4d4b8656e85d9cb3aa48c716f3459e2c585609a22918558f2367e627e7b3",
 }
+MAX_ATTEMPTS = 2
 PROVIDERS = ("piper", "elevenlabs", "azure")
 
 
@@ -205,14 +207,19 @@ def alignment(lines, a):
 def eleven(p, lines, output):
     endpoint, body = eleven_request(p, " ".join(lines))
     data = json.loads(
-        post(
-            endpoint,
-            {
-                "xi-api-key": secret("ELEVENLABS_API_KEY"),
-                "Content-Type": "application/json",
-            },
-            json.dumps(body, ensure_ascii=False).encode(),
-            100,
+        # A 429 was refused before synthesis, so waiting and asking again is free.
+        patient(
+            lambda: post(
+                endpoint,
+                {
+                    "xi-api-key": secret("ELEVENLABS_API_KEY"),
+                    "Content-Type": "application/json",
+                },
+                json.dumps(body, ensure_ascii=False).encode(),
+                100,
+            ),
+            REJECTED,
+            network=False,
         )
     )
     mp3 = base64.b64decode(data["audio_base64"], validate=True)
@@ -268,6 +275,11 @@ def cache_key(p, script):
 
 
 def speech(p, script, cache):
+    """Return cached narration or request it.
+
+    A lost reply may already have been charged. One repeat is allowed per script,
+    so a dropped connection costs at most one extra clip.
+    """
     lines = sentences(script)
     key = cache_key(p, script)
     folder = Path(cache) / key
@@ -283,13 +295,12 @@ def speech(p, script, cache):
         return file, m
     require_credentials(p)
     lock = folder / "pending"
-    try:
-        lock.touch(exist_ok=False)
-    except FileExistsError:
-        raise ValueError(
-            "Interrupted request. Check the provider history before clearing "
-            + str(lock)
-        )
+    attempts = int(lock.read_text().strip() or 1) if lock.exists() else 0
+    check(
+        attempts < MAX_ATTEMPTS,
+        "Interrupted request. Check the provider history before clearing " + str(lock),
+    )
+    lock.write_text(str(attempts + 1))
     tmp = folder / "building.wav"
     try:
         cues = {"piper": piper, "elevenlabs": eleven, "azure": azure}[p["provider"]](
@@ -320,10 +331,14 @@ def speech(p, script, cache):
         save(meta, m)
         lock.unlink()
         return file, m
-    except HTTPError as err:
-        if 400 <= err.code < 500:
+    except NETWORK as err:
+        if isinstance(err, HTTPError) and 400 <= err.code < 500:
             lock.unlink(missing_ok=True)
-        raise
+            raise
+        if attempts + 1 >= MAX_ATTEMPTS:
+            raise
+        time.sleep(10)
+        return speech(p, script, cache)
     except BaseException:
         if p["provider"] == "piper":
             lock.unlink(missing_ok=True)

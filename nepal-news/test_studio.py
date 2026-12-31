@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from desk import ROOT, collect, cutoff, read, save, validate_story
+from desk import ROOT, SECTIONS, collect, cutoff, read, save, validate_story
 from render import level, sample_audio
 from run import approved, lock, reviewed
 from voices import (
@@ -101,13 +101,17 @@ class Studio(unittest.TestCase):
         a["characters"] = []
         self.assertEqual(alignment(sentences(self.text), a), [])
 
-    def test_interrupted_request_is_not_charged_twice(self):
-        with patch("voices.post", side_effect=TimeoutError) as req:
+    def test_lost_reply_is_repeated_once_then_held(self):
+        with (
+            patch("voices.post", side_effect=TimeoutError) as req,
+            patch("voices.time.sleep"),
+        ):
             with self.assertRaises(TimeoutError):
                 speech(self.p, self.text, self.path)
+            self.assertEqual(req.call_count, 2)
             with self.assertRaisesRegex(ValueError, "Interrupted"):
                 speech(self.p, self.text, self.path)
-            req.assert_called_once()
+            self.assertEqual(req.call_count, 2)
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg needed")
     def test_mocked_elevenlabs_audio_and_cache(self):
@@ -137,11 +141,25 @@ class Studio(unittest.TestCase):
             req.assert_called_once()
 
     def live_cases(self):
-        names = ["क्रिकेट मैदान", "नदीमा पुल", "स्वास्थ्य सेवा", "किसानको बजार", "संसद् बैठक"]
+        names = [
+            "नदीमा पुल",
+            "स्वास्थ्य सेवा",
+            "किसानको बजार",
+            "संसद् बैठक",
+            "विद्यालय भवन",
+            "सडक मर्मत",
+            "खानेपानी योजना",
+            "विश्व सम्मेलन",
+            "नयाँ उपग्रह",
+            "क्रिकेट मैदान",
+        ]
+        sections = ["national"] * 7 + ["international", "technology", "sports"]
         stories = []
         for i, title in enumerate(names):
             item = copy.deepcopy(self.story)
             item["title"] = title
+            item["section"] = sections[i]
+            item["art"] = SECTIONS[sections[i]]["art"][0]
             for j, source in enumerate(item["sources"]):
                 source.update(
                     url=source["url"] + "/" + str(i),
@@ -160,36 +178,48 @@ class Studio(unittest.TestCase):
             validate_story(item, cutoff("2020-12-30"))
 
     def test_review_and_resume(self):
-        stories = self.live_cases()
-        urls = [s["url"] for t in stories for s in t["sources"]]
-        responses = [({"stories": stories}, urls)]
-        for t in stories:
-            refs = [s["url"] for s in t["sources"]]
-            responses.append(
-                (
-                    {
-                        "pass": True,
-                        "checks": [
-                            {
-                                "supported": True,
-                                "claim": i + 1,
-                                "reason": "mocked",
-                                "urls": refs,
-                            }
-                            for i, c in enumerate(t["claims"])
-                        ],
-                    },
-                    refs,
-                )
-            )
-        with patch("desk.research", side_effect=responses) as mock:
+        web = FakeWeb(self.live_cases())
+        with patch("desk.research", side_effect=web) as mock:
             day = "2020-12-30"
             e = collect(day, self.path)
+            self.assertEqual(e["stories"], self.live_cases())
             self.assertEqual(collect(day, self.path), e)
-            self.assertEqual(mock.call_count, 6)
+            # Five searches and ten fact checks. The second run is free.
+            self.assertEqual(mock.call_count, 15)
             save(self.path / "checked.json", {"edition": fingerprint(e)})
             reviewed(self.path, day)
             e["stories"][0]["script"] = self.text.replace("छ ", "सात ")
             save(self.path / "edition.json", e)
             with self.assertRaises(ValueError):
                 reviewed(self.path, day)
+
+
+class FakeWeb:
+    """Stands in for desk.research. Serves given stories and approves each one."""
+
+    def __init__(self, stories, reject=()):
+        self.waiting = {name: [] for name in SECTIONS}
+        for s in stories:
+            self.waiting[s["section"]].append(s)
+        self.reject = reject
+
+    def __call__(self, prompt, domains):
+        if prompt.startswith("Section: "):
+            section = prompt.split()[1].rstrip(".")
+            size = SECTIONS[section]["batch"]
+            batch = self.waiting[section][:size]
+            self.waiting[section] = self.waiting[section][size:]
+            return {"stories": batch}, [x["url"] for s in batch for x in s["sources"]]
+        story = json.loads(prompt.rsplit("\n", 1)[1])
+        urls = [x["url"] for x in story["sources"]]
+        if story["title"] in self.reject:
+            return {"pass": False, "reason": "fixture"}, urls
+        checks = [
+            {"claim": i, "supported": True, "reason": "fixture", "urls": urls}
+            for i, _ in enumerate(story["claims"], 1)
+        ]
+        return {"pass": True, "checks": checks}, urls
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -30,7 +30,7 @@ async function start(action,form=new FormData()){
 function showSettings(google=false){
  const c=state.config,f=$('settings-form');f.reset();
  f.elements.voice.value=c.voice;f.elements.model.value=c.model;f.elements.channel.value=c.channel;
- f.elements.schedule.checked=c.schedule;
+ f.elements.schedule.checked=c.schedule;f.elements.autoupload.checked=c.autoupload;
  $('storage').textContent=c.keychain?'Secrets are saved in the macOS login Keychain. Leave stored key fields empty to keep them.':'Keys are in memory for this session only. Environment variables also work.';
  f.elements.OPENAI_API_KEY.placeholder=c.research?'Saved · leave blank to keep':'Paste a new API key';
  f.elements.ELEVENLABS_API_KEY.placeholder=c.speech?'Saved · leave blank to keep':'Paste a new API key';
@@ -85,12 +85,12 @@ function paint(){
    if(meta.timeline.some(x=>x.timing.startsWith('estimate')))files.append(el('small','Estimated caption timing. Check the audio before uploading.'));
  }
  $('news-heading').textContent=sample?'Test script':'Story desk';
- $('count').textContent=edition?edition.stories.length+(sample?' story':' checked'):'Awaiting research';
- $('stories').replaceChildren(...(edition?edition.stories.map((s,i)=>drawStory(s,i,meta?.timeline[i])):[el('p','Your five stories and their source links will appear here. The player above is a saved example.','empty')]));
+ $('count').textContent=edition?edition.stories.length+(sample?' story':' of 10 checked'):'Awaiting research';
+ $('stories').replaceChildren(...(edition?edition.stories.map((s,i)=>drawStory(s,i,meta?.timeline[i])):[el('p','Your ten stories and their source links will appear here. The player above is a saved example.','empty')]));
  $('issues').replaceChildren();
  if(!sample && state.rejected.length){const d=el('details');d.append(el('summary','Held candidates ('+state.rejected.length+')'));state.rejected.forEach(x=>d.append(el('p',x)));$('issues').append(d)}
  $('panel-title').textContent=sample?'Compare narration':'Build a bulletin';
- $('summary').textContent=sample?'Use the same cricket script to test your reader. The player starts with Piper until you make a new test.':'Five Nepali reports, one illustrated banner per story and a captioned 1080p video.';
+ $('summary').textContent=sample?'Use the same cricket script to test your reader. The player starts with Piper until you make a new test.':'Ten Nepali reports: seven national, one world, one technology and one sport. One illustrated banner per story and a captioned 1080p video.';
  const creds=$('connections');creds.replaceChildren();
  for(const [label,ok] of [['OpenAI research',cfg.research],['ElevenLabs voice',cfg.speech&&cfg.voice]]){
    const r=el('div',undefined,'row');r.append(el('span',label),button(ok?'Configured':'Set up',()=>showSettings(),ok?'link ready':'link'));creds.append(r)

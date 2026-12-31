@@ -35,6 +35,10 @@ def preflight():
     )
 
 
+class Busy(ValueError):
+    """Another process holds the lock."""
+
+
 @contextlib.contextmanager
 def lock(root):
     root.mkdir(parents=True, exist_ok=True)
@@ -42,7 +46,7 @@ def lock(root):
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise ValueError("Another job is running in this output folder")
+            raise Busy("Another job is running in this output folder") from None
         yield
 
 
@@ -176,7 +180,7 @@ def main():
                 ).exists()
             )
             check(
-                count <= int(os.getenv("MAX_TTS_CHARS", "2600")),
+                count <= int(os.getenv("MAX_TTS_CHARS", "5000")),
                 "Speech character budget exceeded",
             )
             print("Uncached script characters:", count)

@@ -63,6 +63,7 @@ def settings():
         "channel": os.getenv("YOUTUBE_CHANNEL_ID", ""),
         "model": "eleven_v3",
         "schedule": False,
+        "autoupload": True,
     }
     path = home() / "settings.json"
     if path.exists():

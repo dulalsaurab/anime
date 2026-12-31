@@ -4,7 +4,7 @@ import datetime as dt
 import os
 
 from desk import ROOT, TZ, check, collect, read, save
-from local_settings import editions, narrator, secret
+from local_settings import editions, narrator, secret, settings
 from render import build
 from run import lock, preflight, reviewed
 from voices import cache_key, fingerprint, profile, sha
@@ -21,13 +21,18 @@ def today_folder():
 
 def draft(day):
     folder = editions() / day
-    return reviewed(folder, day) if (folder / "checked.json").is_file() else None
+    if not (folder / "checked.json").is_file():
+        return None
+    # Drafts made before the four-section format cannot be built any more.
+    if not all("section" in s for s in read(folder / "edition.json")["stories"]):
+        return None
+    return reviewed(folder, day)
 
 
 def prepare(day, progress, fresh=False):
     folder = editions() / day
-    if not fresh and (folder / "checked.json").exists():
-        return reviewed(folder, day)
+    if not fresh and (ready := draft(day)):
+        return ready
     check(secret("OPENAI_API_KEY"), "Add your OpenAI API key under Settings.")
     folder.mkdir(parents=True, exist_ok=True)
     working = folder / "research"
@@ -35,8 +40,8 @@ def prepare(day, progress, fresh=False):
         working.rename(
             folder / ("research-" + dt.datetime.now(TZ).strftime("%H%M%S-%f"))
         )
-    # Keep the last complete edition usable until all five replacements qualify.
-    e = collect(day, working, progress=progress, refill=True)
+    # Keep the last complete edition usable until a complete replacement qualifies.
+    e = collect(day, working, progress=progress)
     if (folder / "edition.json").exists() and read(folder / "edition.json") != e:
         (folder / "latest.json").unlink(missing_ok=True)
     save(folder / "edition.json", e)
@@ -72,9 +77,29 @@ def budget(p, e):
         ).exists()
     )
     check(
-        count <= int(os.environ.get("MAX_TTS_CHARS", "2600")),
+        count <= int(os.environ.get("MAX_TTS_CHARS", "5000")),
         "Uncached text exceeds MAX_TTS_CHARS. Check the scripts or import audio.",
     )
+
+
+def deliver(folder, day, progress):
+    """The scheduled handoff. Raising lets the clock retry, with the video kept."""
+    from youtube import receipt, upload
+
+    cfg = settings()
+    if not cfg["autoupload"]:
+        return "Automatic upload is off"
+    if not cfg["channel"] or not secret("youtube-token"):
+        return "Not uploaded. Connect YouTube in Settings."
+    if receipt(day, cfg["channel"]).exists():
+        return "Already sent. Check YouTube Studio."
+    try:
+        video = upload(
+            folder, day, sha(folder / "manifest.json"), cfg["channel"], progress
+        )
+    except ValueError as ex:
+        raise ValueError("The video is ready but was not uploaded. " + str(ex)) from ex
+    return "Private upload received · " + video
 
 
 def action(name, progress=print, params=None, files=None):
@@ -99,11 +124,19 @@ def action(name, progress=print, params=None, files=None):
             )
             return "Private upload received · " + video_id
         if name in ("prepare", "fresh"):
-            prepare(day, progress, name == "fresh")
-            return "Five scripts ready to review"
+            e = prepare(day, progress, name == "fresh")
+            return f"{len(e['stories'])} scripts ready to review"
         check(
             name
-            in ("generate", "render", "demo", "audition", "import", "import-sample"),
+            in (
+                "daily",
+                "generate",
+                "render",
+                "demo",
+                "audition",
+                "import",
+                "import-sample",
+            ),
             "Unknown action",
         )
         preflight()
@@ -117,7 +150,7 @@ def action(name, progress=print, params=None, files=None):
             p = narrator()
         if name in ("demo", "audition", "import-sample"):
             e = read(ROOT / "example/edition.json")
-        elif name == "generate":
+        elif name in ("daily", "generate"):
             e = prepare(day, progress)
         else:
             e = draft(day)
@@ -144,7 +177,10 @@ def action(name, progress=print, params=None, files=None):
         select_output(out)
         if e["sample"]:
             return "Sample ready for playback"
-        return "Five-story bulletin ready for review"
+        ready = f"{len(e['stories'])}-story bulletin ready for review"
+        if name == "daily":
+            return ready + " · " + deliver(out, day, progress)
+        return ready
 
 
 def run_cli():
@@ -160,6 +196,7 @@ def run_cli():
             "demo",
             "audition",
             "generate",
+            "daily",
             "prepare",
             "render",
             "fresh",

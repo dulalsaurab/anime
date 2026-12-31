@@ -22,7 +22,7 @@ from youtube import receipt
 
 APP = Flask(__name__)
 APP.config.update(
-    MAX_CONTENT_LENGTH=64 * 1024 * 1024,
+    MAX_CONTENT_LENGTH=128 * 1024 * 1024,
     MAX_FORM_MEMORY_SIZE=131072,
     TRUSTED_HOSTS=["127.0.0.1"],
 )
@@ -98,7 +98,7 @@ def media(slot, name):
         return send_file(ROOT / "assets" / name, conditional=True)
     folder = current(slot)
     if not folder or not re.fullmatch(
-        r"(?:bulletin\.mp4|captions\.ne\.srt|0[1-5]\.(?:png|wav)|youtube\.json|edition\.json|timeline\.json|qa\.json)",
+        r"(?:bulletin\.mp4|captions\.ne\.srt|(?:0[1-9]|10)\.(?:png|wav)|youtube\.json|edition\.json|timeline\.json|qa\.json)",
         name,
     ):
         abort(404)
@@ -128,7 +128,7 @@ def response_state():
     )
     if archive:
         info["rejected"] = [
-            f"Candidate {i} · {reason[:140]}" for i, reason in archive["held"]
+            f"{label} · {reason[:140]}" for label, reason in archive["held"]
         ]
     for slot, copy in [("today", "edition"), ("sample", "sample")]:
         path = current(slot)
@@ -180,7 +180,10 @@ def update():
                 not data or len(data) <= 32768, "Choose a small Desktop app JSON file."
             )
             cfg.configure(request.form, data)
-            clock.schedule(request.form.get("schedule") == "yes")
+            clock.schedule(
+                request.form.get("schedule") == "yes",
+                request.form.get("autoupload") == "yes",
+            )
         job.update(message="", error=False, action="")
         return jsonify(ok=True)
     finally:
@@ -227,7 +230,12 @@ def run(task):
         if task in ("import", "import-sample"):
             tmp = tempfile.TemporaryDirectory(dir=cfg.home())
             files = []
-            for idx in range(1, 2 if task == "import-sample" else 6):
+            count = 1
+            if task == "import":
+                edition = draft(edition_day())
+                check(edition, "Prepare a complete script first.")
+                count = len(edition["stories"])
+            for idx in range(1, count + 1):
                 f = request.files.get(f"audio{idx}")
                 check(
                     f is not None and f.filename.lower().endswith(".mp3"),
@@ -274,7 +282,7 @@ def main():
         host="127.0.0.1",
         port=PORT,
         threads=6,
-        max_request_body_size=68 * 1024 * 1024,
+        max_request_body_size=132 * 1024 * 1024,
     )
     threading.Thread(target=scheduler, daemon=True).start()
     url = f"http://127.0.0.1:{PORT}/"

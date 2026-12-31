@@ -5,11 +5,11 @@
 | Task | Set up once |
 | --- | --- |
 | Play the archived example | No accounts. Open [demo.mp4](assets/demo.mp4). |
-| Get five researched scripts | [OpenAI API key](https://platform.openai.com/api-keys) with API billing and a model that supports Responses web search. The default is gpt-5.4. |
+| Get ten researched scripts | [OpenAI API key](https://platform.openai.com/api-keys) with API billing and a model that supports Responses web search. The default is gpt-5.4. |
 | Generate Nepali audio | [ElevenLabs API key](https://elevenlabs.io/app/developers/api-keys) with credits and Text to Speech access for Eleven v3. Get the voice ID from My Voices → … → Copy voice ID. |
 | Use ElevenLabs web recordings | Export one MP3 per script. The manual option does not send a speech request. |
 | Upload a reviewed draft privately | Your [channel ID](https://www.youtube.com/account_advanced), a Google OAuth Desktop app JSON file, and one Google sign-in for that channel. |
-| Run at 06:00 in Nepal | Enable the morning switch and keep Bihani running on an awake Mac. An optional background job is described below. |
+| Run every morning in Nepal | Enable the daily switch and keep Bihani running on an awake Mac. An optional background job is described below. |
 
 No separate image API, stock footage or Google account is needed for local generation. Search, model tokens and speech may incur charges. Start with a small provider spending limit and test the reader once.
 
@@ -41,13 +41,15 @@ On Linux, pasted keys only persist in the running process. The optional variable
 
 ### Research and failure handling
 
-The edition date is determined by the latest 06:00 cutoff in Asia/Kathmandu. Before that time a manual run uses the preceding edition. Search is constrained to the Nepali and English outlets and official sites in desk.py. [Web search documentation](https://developers.openai.com/api/docs/guides/tools-web-search) describes the domain filter and source trace. Search may miss pages or reporting. The first pass seeks up to eight candidates. A second search can add up to six if needed. Ranking favors urgency, public impact, reach, regional diversity and evidence.
+An edition aims for ten stories: seven national, one international, one technology (or science, health, business and culture) and one sport. The mix, publishers and limits are set in `SECTIONS`, `TARGET` and `MINIMUM` at the top of desk.py. If a section has no qualifying story, a national story takes the slot. An edition with seven to nine stories is still produced. Fewer than seven is held.
 
-Each claim needs two publisher groups and distinct declared reporting origins. The validator rejects duplicate URLs, known sister outlets counted as independent, repeated wire aliases, unknown origins and timezone-free or post-cutoff timestamps. Each claim needs a source within 24 hours and none older than 72 hours. A separate web search reviews every eligible candidate against its sources. Links must appear in both retrieval traces. The reader writes numbers and units as Nepali words. All five stories must pass before narration.
+The edition date is determined by the latest 06:00 cutoff in Asia/Kathmandu. Before that time a manual run uses the preceding edition. Each section searches its own list of publishers. National uses only the Nepali outlets and official sites. [Web search documentation](https://developers.openai.com/api/docs/guides/tools-web-search) describes the domain filter and source trace. Search may miss pages or reporting, and some publishers block automated search. National runs up to four search rounds and the others up to two, each excluding headlines already seen. Ranking favors urgency, public impact, reach and evidence.
 
-This is automated screening. The second pass uses the same model, and evidence, timestamps and source independence can be misidentified. A URL in the trace cannot prove a statement true. Editorial review remains essential. Consult the candidate rejection reasons when fewer than five qualify. **Research again** starts a paid fresh search. The previous complete edition remains available if the new search falls short. If no qualifying bulletin exists, the player shows the labeled archive example. Samples cannot be uploaded.
+Each claim needs two publisher groups and distinct declared reporting origins. The validator rejects duplicate URLs, known sister outlets counted as independent, repeated wire aliases, unknown origins and timezone-free or post-cutoff timestamps. Each claim needs a source within 24 hours and none older than 72 hours. A separate web search reviews every eligible candidate against its sources. Links must appear in both retrieval traces. The reader writes numbers and units as Nepali words. Text that cannot fit its banner is rejected before the fact check.
 
-Up to 16 Responses requests can run in a full attempt, each potentially using several web searches. Successful responses and narration are cached locally. Unchanged scripts, model and voice reuse existing audio. MAX_TTS_CHARS defaults to 2600 uncached characters per run. Set provider-side billing limits separately. Banners are laid out before speech. The renderer targets −16 LUFS, verifies audio/video duration, checks for clipping and decodes the assembled MP4.
+This is automated screening. The second pass uses the same model, and evidence, timestamps and source independence can be misidentified. A URL in the trace cannot prove a statement true. Editorial review remains essential. Consult the candidate rejection reasons when fewer than seven qualify. **Research again** starts a paid fresh search. The previous complete edition remains available if the new search falls short. If no qualifying bulletin exists, the player shows the labeled archive example. Samples cannot be uploaded.
+
+A typical edition uses about 15 to 25 Responses requests, each potentially using several web searches. MAX_RESEARCH_CALLS stops a run at 40. Rate limits, outages and dropped connections are retried, and a garbled reply is requested once more. Successful responses and narration are cached locally, so a repeated run resumes. A narration request whose reply is lost is repeated once, which may charge that script twice. Unchanged scripts, model and voice reuse existing audio. MAX_TTS_CHARS defaults to 5000 uncached characters per run. Set provider-side billing limits separately. Banners are laid out before speech. The renderer targets −16 LUFS, verifies audio/video duration, checks for clipping and decodes the assembled MP4.
 
 ## YouTube setup
 
@@ -57,11 +59,15 @@ Up to 16 Responses requests can run in a full attempt, each potentially using se
 4. In **Settings → YouTube connection**, add the UC channel ID and select the JSON file. Save settings. Click **Connect YouTube**. Sign in to Google in the opened browser, select the intended channel and grant access. The app checks the authenticated channel against the configured ID. Reconnect if the token expires or access changes.
 5. After reviewing the current bulletin, choose **Review private upload**. Check the title, description, source links, video and channel. Tick the confirmation box and choose **Upload privately**. A resumable upload explicitly sets private visibility, disables subscriber notifications and flags AI content. Google processes the video separately. Check playback, rights, audience and disclosure in YouTube Studio. Add the reviewed SRT separately if needed. Only the channel owner can decide on public release in Studio.
 
-The app accepts one upload attempt per channel and edition after verification. Receipts live in ~/.bihani/receipts. A lost connection can leave an uncertain result. Inspect Studio for the exact date first. If absent and Google confirms the request failed, archive that specific receipt before trying again. Never delete all receipts. [OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app) · [YouTube uploads](https://developers.google.com/youtube/data/reference/rest/v3/videos/insert) · [Video status](https://developers.google.com/youtube/data/reference/rest/v3/videos).
+The app accepts one upload attempt per channel and edition after verification. Receipts live in ~/.bihani/receipts. A lost connection can leave an uncertain result. Inspect Studio for the exact date first. An upload that never opened a session leaves no receipt and can be retried. If the video is absent and Google confirms the request failed, archive that specific receipt before trying again. Never delete all receipts. [OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app) · [YouTube uploads](https://developers.google.com/youtube/data/reference/rest/v3/videos/insert) · [Video status](https://developers.google.com/youtube/data/reference/rest/v3/videos).
 
 ## Daily operation
 
-The timer is off initially. With both keys and a tested voice saved, enable the morning switch. The job starts around 06:00 Nepal time, equivalent to 00:15 UTC. This is a start time. A late wake-up through 06:29 is supported. Sleeping through the whole window skips that edition. One scheduled attempt per date is recorded, even if the run is held. The dashboard permits a manual retry. No scheduled operation invokes YouTube.
+The timer is off initially. With both keys and a tested voice saved, enable the daily switch. The job starts around 06:00 Nepal time, equivalent to 00:15 UTC. This is a start time, and research can take half an hour or more. A Mac that wakes late still runs the edition until 12:00 Nepal time. A failed run is retried up to twice, at least 20 minutes apart, and continues from its saved progress. A held edition is not retried automatically. The dashboard permits a manual retry.
+
+When **Send the daily bulletin to YouTube** is on and a channel is connected, the finished video is uploaded as private. It is never made public by this app. Watch it, check the sources, then publish it in YouTube Studio. If the upload fails, the video stays on the Mac.
+
+Google signs out apps whose OAuth audience is in Testing after seven days, which stops daily uploads until you reconnect. Set the app's publishing status to In production to avoid this. Videos uploaded through an unaudited API project stay locked as private. Request a [compliance audit](https://support.google.com/youtube/contact/yt_api_form) before relying on public release.
 
 To start a draft when Terminal is closed, move the project to a stable folder under your home directory before setup, run the launcher there once and save settings. In Terminal from the nepal-news subfolder run
 
@@ -92,8 +98,9 @@ After installation, run from nepal-news
 BIHANI_INTEGRATION=1 .venv/bin/python -m unittest -v
 .venv/bin/python pipeline.py demo
 .venv/bin/python pipeline.py generate
+.venv/bin/python pipeline.py daily
 ```
 
-The first two commands run offline tests. Integration mode encodes five temporary fixture clips, checks retries and simulates the private YouTube upload. The third command rebuilds the offline example. The last command uses your saved credentials and can incur charges. Other pipeline.py tasks include prepare, render, audition, fresh and connect. Use studio.py for the web app. The earlier run.py and morning.py utilities are retained for compatibility, with their own out directory. Do not run both scheduling systems.
+The first two commands run offline tests. Integration mode encodes ten temporary fixture clips, checks retries and simulates the private YouTube upload. The third command rebuilds the offline example. The last two use your saved credentials and can incur charges. `daily` also uploads privately when that switch is on. Other pipeline.py tasks include prepare, render, audition, fresh and connect. Use studio.py for the web app. The earlier run.py and morning.py utilities are retained for compatibility, with their own out directory. Do not run both scheduling systems.
 
 This is a single-computer application. Assets include original symbolic illustrations and the bundled [Noto font license](assets/Noto-COPYRIGHT.txt). The [archive example](example/edition.json) uses the Piper Chitwan voice. The reports agree on the innings figures and differ on the player's age, so the age is omitted. The example is manually dated and does not stand in for a live verification run.

@@ -13,25 +13,42 @@ SCOPES = [
 ]
 
 
+DESCRIPTION_BYTES = 5000
+
+
+def describe_edition(e, track, links):
+    rows = [
+        "बिहानका पाँच मुख्य खबर | " + e["date"],
+        "एआई वाचन र साङ्केतिक चित्रसहितको समाचार। स्रोत र समय तल दिइएका छन्।",
+        "",
+    ]
+    for item, s, urls in zip(track, e["stories"], links):
+        t = int(item["start"])
+        rows.append(f"{t // 60:02}:{t % 60:02}  " + s["title"].replace("\n", " "))
+        rows.extend(
+            x["name"] + (" — " + link if link else "")
+            for x, link in zip(s["sources"], urls)
+        )
+        rows.append("")
+    return "\n".join(rows)
+
+
 def metadata(e, track):
     validate(e)
     check(
         e["sample"] is False and len(track) == 5,
         "Only full editions have upload metadata.",
     )
-    rows = [
-        "बिहानका पाँच मुख्य खबर | " + e["date"],
-        "एआई वाचन र साङ्केतिक चित्रसहितको समाचार। स्रोत र समय तल दिइएका छन्।",
-        "",
-    ]
-    for item, s in zip(track, e["stories"]):
-        t = int(item["start"])
-        rows.append(f"{t // 60:02}:{t % 60:02}  " + s["title"].replace("\n", " "))
-        rows.extend(x["name"] + " — " + x["url"] for x in s["sources"])
-        rows.append("")
-    description = "\n".join(rows)
+    links = [[x["url"] for x in s["sources"]] for s in e["stories"]]
+    description = describe_edition(e, track, links)
+    # Over the limit, drop the longest links first. Every source name stays listed.
+    while len(description.encode()) > DESCRIPTION_BYTES and any(map(any, links)):
+        row = max(links, key=lambda urls: max(map(len, urls)))
+        row[row.index(max(row, key=len))] = ""
+        description = describe_edition(e, track, links)
     check(
-        len(description.encode()) <= 5000 and not re.search("[<>]", description),
+        len(description.encode()) <= DESCRIPTION_BYTES
+        and not re.search("[<>]", description),
         "Source description exceeds YouTube limits. Review source links.",
     )
     return {

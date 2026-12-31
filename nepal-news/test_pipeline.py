@@ -236,6 +236,46 @@ class Pipeline(unittest.TestCase):
         )
         self.assertEqual(data["snippet"]["description"].count("https://"), 10)
 
+    def test_long_links_do_not_block_metadata(self):
+        e = self.fixture()
+        for i, s in enumerate(e["stories"]):
+            for j, src in enumerate(s["sources"]):
+                src["url"] += "/" + f"{i}{j}" + "x" * 700
+        short = e["stories"][0]["sources"][0]
+        short["url"] = short["url"][:-690]
+        with patch("youtube.validate"):
+            data = youtube.metadata(e, [{"start": i * 15} for i in range(5)])
+        text = data["snippet"]["description"]
+        self.assertLessEqual(len(text.encode()), 5000)
+        self.assertIn(short["url"], text)
+        self.assertGreater(text.count("https://"), 1)
+        for s in e["stories"]:
+            self.assertIn(s["title"].replace("\n", " "), text)
+            for src in s["sources"]:
+                self.assertIn(src["name"], text)
+
+    def test_banner_check(self):
+        s = self.example["stories"][0]
+        desk.check_banner(s, self.day)
+        with self.assertRaisesRegex(ValueError, "does not fit"):
+            desk.check_banner({**s, "title": "क्ष" * 27}, self.day)
+        broken = subprocess.CompletedProcess([], 1, "", "no fonts")
+        with patch("desk.subprocess.run", return_value=broken):
+            with self.assertRaises(RuntimeError):
+                desk.check_banner(s, self.day)
+
+    def test_oversized_copy_is_held_before_fact_check(self):
+        e = self.fixture()
+        s = e["stories"][0]
+        s["title"] = "क्ष" * 27
+        urls = [x["url"] for x in s["sources"]]
+        with patch("desk.research", return_value=({"stories": [s]}, urls)) as search:
+            with self.assertRaises(ValueError):
+                desk.collect(self.day, self.root / "r")
+        self.assertEqual(search.call_count, 1)
+        held = desk.read(self.root / "r/desk.json")["held"]
+        self.assertEqual(held, [[1, "Text does not fit the banner"]])
+
     @unittest.skipUnless(
         os.environ.get("BIHANI_INTEGRATION") == "1",
         "set BIHANI_INTEGRATION=1 to encode five local clips",

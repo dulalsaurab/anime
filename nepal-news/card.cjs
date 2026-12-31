@@ -1,7 +1,10 @@
 require('./fonts.cjs');
 const {createCanvas,loadImage,GlobalFonts}=require('@napi-rs/canvas');
 const fs=require('fs'),path=require('path');
-const out=process.argv[2],e=JSON.parse(fs.readFileSync(path.join(out,'edition.json'),'utf8'));
+// `card.cjs --check` reads an edition on stdin and only tests that the text fits. Exit code 3 means it does not.
+const checking=process.argv[2]==='--check';
+const out=process.argv[2],e=JSON.parse(fs.readFileSync(checking?0:path.join(out,'edition.json'),'utf8'));
+class Overflow extends Error{}
 const fonts=['Noto Sans Devanagari','Kohinoor Devanagari','Devanagari Sangam MN','Nirmala UI'];
 const ne=fonts.find(n=>GlobalFonts.has(n));if(!ne)throw Error('Install Noto Sans Devanagari first.');
 const date=new Date(e.date+'T00:00:00Z');
@@ -25,7 +28,7 @@ async function card(story,index){
    if(lines.length<=max&&lines.every(l=>g.measureText(l).width<=w))return [lines,sz];
    sz--
   }
-  throw Error('Shorten copy for story '+(index+1));
+  throw new Overflow('Shorten copy for story '+(index+1));
  }
  box(0,0,1920,1080,ink);box(84,161,1752,2,'#41606b');box(84,926,1752,2,'#41606b');
  dot(138,93,45,gold);box(84,90,108,54,ink);
@@ -36,7 +39,7 @@ async function card(story,index){
  // A falling-market chart would imply a directional claim. Use the city illustration.
  const slots={parliament:[0,0],river:[1,0],farm:[0,1],market:[1,2],nepal:[1,2]};
  let art=path.join(__dirname,'assets',story.art==='cricket'?'cricket.png':'topics.png');
- if(fs.existsSync(art)){
+ if(!checking&&fs.existsSync(art)){
   let img=await loadImage(art);
   if(slots[story.art]) {
     const [col,row]=slots[story.art];
@@ -55,7 +58,7 @@ async function card(story,index){
  let y=top+74+h;
  for(let row of head){txt(row,82,y,h,paper,700);y+=h*1.27}
  y+=24;for(let row of detail){txt(row,85,y,d,mist);y+=d*1.52}
- if(y-d*1.52>880||top<221)throw Error('Vertical overflow');
+ if(y-d*1.52>880||top<221)throw new Overflow('Vertical overflow');
  const offset=e.sample?0:324;
  if(!e.sample){txt('0'+(index+1),84,1012,40,gold,700); for(let k=0;k<5;k++)box(156+43*k,993,34,7,k<=index?gold:'#47616b')}
  txt('स्रोत',84+offset,1014,32,gold,700);
@@ -63,6 +66,6 @@ async function card(story,index){
  let [_,size]=fit(names,34,23,1190-offset,1);
  txt(names,184+offset,1014,size,'#c4d9de');
  txt(e.sample?'नमुना प्रसारण   •   एआई वाचन':'एआई वाचन',1836,1014,31,'#b1c7ce',400,'right');
- fs.writeFileSync(path.join(out,'0'+(index+1)+'.png'),canvas.toBuffer('image/png'));
+ if(!checking)fs.writeFileSync(path.join(out,'0'+(index+1)+'.png'),canvas.toBuffer('image/png'));
 }
-(async()=>{for(let i=0;i<e.stories.length;i++)await card(e.stories[i],i)})().catch(e=>{console.error(e);process.exitCode=1})
+(async()=>{for(let i=0;i<e.stories.length;i++)await card(e.stories[i],i)})().catch(e=>{console.error(e);process.exitCode=e instanceof Overflow?3:1})

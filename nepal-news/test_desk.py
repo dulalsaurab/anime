@@ -86,6 +86,7 @@ class Test(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory(dir=ROOT) as temp,
             patch("desk.research", return_value=({"stories": []}, [])),
+            patch("newsroom.harvest", return_value={"articles": [], "sources": {}}),
         ):
             with self.assertRaises(ValueError):
                 collect("2020-12-30", temp)

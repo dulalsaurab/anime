@@ -3,3 +3,4 @@ waitress==3.0.2
 google-api-python-client==2.204.1
 google-auth-oauthlib==1.6.0
 keyring==25.7.0
+trafilatura==2.4.0

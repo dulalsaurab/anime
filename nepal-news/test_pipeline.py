@@ -44,6 +44,7 @@ class Pipeline(unittest.TestCase):
             ),
             patch.object(cfg, "MAC", False),
             patch.object(cfg, "SESSION", {}),
+            patch("newsroom.harvest", return_value={"articles": [], "sources": {}}),
         ):
             ctx.start()
             self.addCleanup(ctx.stop)
@@ -340,6 +341,14 @@ class Pipeline(unittest.TestCase):
             desk.save(youtube.receipt(self.day, CHANNEL), {"state": "started"})
             self.assertIn("Already sent", send())
             up.assert_called_once()
+
+    def test_yesterday_is_remembered(self):
+        self.assertEqual(pipeline.covered_before(self.day), [])
+        last = dt.date.fromisoformat(self.day) - dt.timedelta(days=1)
+        desk.save(
+            self.root / "editions" / last.isoformat() / "edition.json", self.fixture()
+        )
+        self.assertEqual(len(pipeline.covered_before(self.day)), 10)
 
     def test_channel_mismatch(self):
         api = MagicMock()

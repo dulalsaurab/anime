@@ -29,6 +29,15 @@ def draft(day):
     return reviewed(folder, day)
 
 
+def covered_before(day):
+    """Yesterday's headlines, so each morning brings different news."""
+    last = (dt.date.fromisoformat(day) - dt.timedelta(days=1)).isoformat()
+    try:
+        return [s["title"] for s in read(editions() / last / "edition.json")["stories"]]
+    except (OSError, ValueError, KeyError):
+        return []
+
+
 def prepare(day, progress, fresh=False):
     folder = editions() / day
     if not fresh and (ready := draft(day)):
@@ -41,7 +50,7 @@ def prepare(day, progress, fresh=False):
             folder / ("research-" + dt.datetime.now(TZ).strftime("%H%M%S-%f"))
         )
     # Keep the last complete edition usable until a complete replacement qualifies.
-    e = collect(day, working, progress=progress)
+    e = collect(day, working, progress=progress, covered=covered_before(day))
     if (folder / "edition.json").exists() and read(folder / "edition.json") != e:
         (folder / "latest.json").unlink(missing_ok=True)
     save(folder / "edition.json", e)

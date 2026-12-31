@@ -130,6 +130,12 @@ def response_state():
         info["rejected"] = [
             f"{label} · {reason[:140]}" for label, reason in archive["held"]
         ]
+    if (root / "research/articles.json").exists():
+        info["publishers"] = [
+            f"{name} · {row['problem']}"
+            for name, row in read(root / "research/articles.json")["sources"].items()
+            if row["problem"]
+        ]
     for slot, copy in [("today", "edition"), ("sample", "sample")]:
         path = current(slot)
         if info[copy]:

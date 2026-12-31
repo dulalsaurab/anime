@@ -55,7 +55,7 @@ function drawStory(s,i,meta){
  const line=el('div',undefined,'row');
  let detail=el('details'),summary=el('summary','Sources & checks ('+s.sources.length+')');
  detail.append(summary);
- s.sources.forEach((z,n)=>{const x=el('p');x.append(link((n+1)+' · '+z.name+' ↗',z.url),el('small',z.published_at||z.day),el('span',z.evidence||''));detail.append(x)});
+ s.sources.forEach((z,n)=>{const x=el('p');x.append(link((n+1)+' · '+z.name+' ↗',z.url),el('small',z.exact===false?z.published_at.slice(0,10)+' (date only)':z.published_at||z.day),el('span',z.evidence||''));detail.append(x)});
  s.claims.forEach(c=>detail.append(el('p',c.fact+'  ['+c.sources.join(', ')+']','fact')));detail.append(el('p',s.note,'note'));
  const copy=button('Copy script',async()=>{try{await navigator.clipboard.writeText(s.script);copy.textContent='Copied'}catch{notice('Select the story text and copy it manually.')}},'link copy');
  line.append(detail,copy);row.append(line);return row;
@@ -89,6 +89,7 @@ function paint(){
  $('stories').replaceChildren(...(edition?edition.stories.map((s,i)=>drawStory(s,i,meta?.timeline[i])):[el('p','Your ten stories and their source links will appear here. The player above is a saved example.','empty')]));
  $('issues').replaceChildren();
  if(!sample && state.rejected.length){const d=el('details');d.append(el('summary','Held candidates ('+state.rejected.length+')'));state.rejected.forEach(x=>d.append(el('p',x)));$('issues').append(d)}
+ if(!sample && state.publishers?.length){const d=el('details');d.append(el('summary','Publishers not read ('+state.publishers.length+')'));state.publishers.forEach(x=>d.append(el('p',x)));$('issues').append(d)}
  $('panel-title').textContent=sample?'Compare narration':'Build a bulletin';
  $('summary').textContent=sample?'Use the same cricket script to test your reader. The player starts with Piper until you make a new test.':'Ten Nepali reports: seven national, one world, one technology and one sport. One illustrated banner per story and a captioned 1080p video.';
  const creds=$('connections');creds.replaceChildren();

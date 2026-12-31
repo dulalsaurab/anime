@@ -35,7 +35,7 @@ if (( ${#missing} )); then
   choose_python || { print 'Python 3.11+ is required.'; exit 1; }
 fi
 if [[ ! -x .venv/bin/python ]]; then "$py" -m venv .venv; fi
-if [[ ! -f .venv/.bihani-installed || requirements.txt -nt .venv/.bihani-installed ]] || ! .venv/bin/python -c 'import flask,waitress,googleapiclient,google_auth_oauthlib,keyring' 2>/dev/null; then
+if [[ ! -f .venv/.bihani-installed || requirements.txt -nt .venv/.bihani-installed ]] || ! .venv/bin/python -c 'import flask,waitress,googleapiclient,google_auth_oauthlib,keyring,trafilatura' 2>/dev/null; then
   print 'Setting up Python dependencies in .venv …'
   .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
   touch .venv/.bihani-installed
